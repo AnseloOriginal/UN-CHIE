@@ -1,0 +1,67 @@
+local H = dofile(UNCHIE_ROOT .. "tests/support/harness.lua")
+local F = dofile(UNCHIE_ROOT .. "tests/fixtures/games.lua")
+
+local function two_games()
+	return H.new_session({ games = { F.slow("fixture:a"), F.slow("fixture:b") } })
+end
+
+describe("Lobby setup (what a game_edit user chooses)", function()
+	it("a new match starts in the lobby", function()
+		expect_equal(two_games().match:status().state, "lobby")
+	end)
+
+	it("accepts a playlist of registered games", function()
+		local s = two_games()
+		expect_true(s.match:configure({ mode = "playlist", playlist = { "fixture:b", "fixture:a" } }))
+	end)
+
+	it("refuses a playlist containing a game that does not exist", function()
+		local s = two_games()
+		local ok, err = s.match:configure({ mode = "playlist", playlist = { "fixture:nope" } })
+		expect_equal(ok, nil)
+		expect_true(err:find("unknown_game", 1, true))
+	end)
+
+	it("refuses an empty playlist in playlist mode", function()
+		local ok, err = two_games().match:configure({ mode = "playlist", playlist = {} })
+		expect_equal(ok, nil)
+		expect_equal(err, "empty_playlist")
+	end)
+
+	it("refuses a negative or fractional number of bots", function()
+		local s = two_games()
+		expect_equal(select(2, s.match:configure({ bot_count = -1 })), "invalid_bot_count")
+		expect_equal(select(2, s.match:configure({ bot_count = 1.5 })), "invalid_bot_count")
+	end)
+
+	it("refuses more bots than the allowed maximum", function()
+		local s = two_games()
+		expect_equal(select(2, s.match:configure({ bot_count = 65 })), "invalid_bot_count")
+	end)
+
+	it("random mode with no games registered cannot be configured", function()
+		local s = H.new_session()
+		expect_equal(select(2, s.match:configure({ mode = "random" })), "no_games_registered")
+	end)
+
+	it("cannot be reconfigured once the match has started", function()
+		local s = two_games()
+		H.join_humans(s, "alice")
+		s.match:configure(H.fast({ mode = "random" }))
+		s.match:start()
+		expect_equal(select(2, s.match:configure({ mode = "random" })), "not_in_lobby")
+	end)
+
+	it("cannot start without at least one human", function()
+		local s = two_games()
+		s.match:configure(H.fast({ mode = "random" }))
+		expect_equal(select(2, s.match:start()), "no_humans")
+	end)
+
+	it("cannot start twice", function()
+		local s = two_games()
+		H.join_humans(s, "alice")
+		s.match:start()
+		expect_equal(select(2, s.match:start()), "not_in_lobby")
+	end)
+end)

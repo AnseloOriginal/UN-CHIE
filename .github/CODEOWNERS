@@ -1,0 +1,7 @@
+# Humans own what the game IS. Enable "Require review from Code Owners" in branch protection.
+/docs/GAME_DESIGN.md         @AnseloOriginal
+/docs/minigames/             @AnseloOriginal
+/mods/unchie_game_*/         @AnseloOriginal
+/AGENTS.md                   @AnseloOriginal
+/CLAUDE.md                   @AnseloOriginal
+/.github/                    @AnseloOriginal
