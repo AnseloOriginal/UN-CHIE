@@ -20,7 +20,7 @@ function Form.build(registry, raw)
 
 	local mode_index = (raw.mode == "playlist") and 2 or 1
 	local rows = math.max(#names, 1)
-	local height = 5.2 + rows * 0.6
+	local height = 6.4 + rows * 0.6
 
 	local f = {
 		"formspec_version[4]",
@@ -29,16 +29,17 @@ function Form.build(registry, raw)
 		("dropdown[0.5,1.2;4,0.8;mode;random,playlist;%d]"):format(mode_index),
 		("field[5,1.2;2,0.8;bot_count;Bots;%s]"):format(Form.escape(raw.bot_count or 0)),
 		("field[7.5,1.2;2,0.8;rounds;Rounds (random mode);%s]"):format(Form.escape(raw.rounds or 3)),
-		"label[0.5,2.8;Games (playlist order = registration order)]",
+		("field[0.5,2.9;4,0.8;seed;Map seed (blank = random);%s]"):format(Form.escape(raw.seed or "")),
+		"label[0.5,4.0;Games (playlist order = registration order)]",
 	}
 
 	if #names == 0 then
-		f[#f + 1] = "label[0.5,3.5;No minigames registered yet.]"
+		f[#f + 1] = "label[0.5,4.6;No minigames registered yet.]"
 	end
 	for i, name in ipairs(names) do
 		local def = registry:get(name)
 		f[#f + 1] = ("checkbox[0.5,%s;%s;%s;%s]"):format(
-			3.4 + (i - 1) * 0.6,
+			4.6 + (i - 1) * 0.6,
 			Form.escape(Form.CHECKBOX_PREFIX .. name),
 			Form.escape(def.title),
 			chosen[name] and "true" or "false")
@@ -71,6 +72,12 @@ function Form.parse(fields, registry)
 	rounds, ok = parse_integer(fields.rounds)
 	if not ok then return nil, "rounds_not_a_number" end
 	raw.rounds = rounds
+
+	-- Seed text is passed through as typed; the core decides what counts as valid (Seed.normalize).
+	local seed_text = type(fields.seed) == "string" and fields.seed:match("^%s*(.-)%s*$") or ""
+	if seed_text ~= "" then
+		raw.seed = seed_text
+	end
 
 	for _, name in ipairs(registry:list()) do
 		if fields[Form.CHECKBOX_PREFIX .. name] == "true" then

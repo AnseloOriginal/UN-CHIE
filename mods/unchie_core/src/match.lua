@@ -5,9 +5,9 @@
 -- Events emitted (payload fields in braces):
 --   participants_changed {id, change="joined"|"left"}
 --   config_changed       {config}
---   match_started        {participants, config}
+--   match_started        {participants, config, seed}
 --   state_changed        {from, to}
---   round_started        {round, game, title, participants, kinds}
+--   round_started        {round, game, title, participants, kinds, seed, seeds}
 --   round_skipped        {game, reason, players}
 --   player_eliminated    {id, kind, reason, round}
 --   round_ended          {round, game, eliminated, survivors}
@@ -32,7 +32,8 @@ local function copy_list(t)
 	return out
 end
 
--- opts: registry, events, rng(n)->1..n, deps = {Roster=, Playlist=, Config=}
+-- opts: registry, events, rng(n)->1..n, deps = {Roster=, Playlist=, Config=, Seed=},
+--       server_seed (optional normalised seed), worldgen (optional; handed to minigames as ctx.worldgen)
 function Match.new(opts)
 	local self = setmetatable({}, Match)
 	self.registry = assert(opts.registry)
@@ -41,6 +42,10 @@ function Match.new(opts)
 	self.Roster = assert(opts.deps.Roster)
 	self.Playlist = assert(opts.deps.Playlist)
 	self.Config = assert(opts.deps.Config)
+	self.Seed = assert(opts.deps.Seed)
+	self.server_seed = opts.server_seed
+	self.worldgen = opts.worldgen
+	self.matches_started = 0
 
 	self.state = S.LOBBY
 	self.roster = self.Roster.new()
@@ -58,7 +63,7 @@ function Match:configure(raw)
 	if self.state ~= S.LOBBY then
 		return nil, "not_in_lobby"
 	end
-	local cfg, err = self.Config.normalize(raw, self.registry)
+	local cfg, err = self.Config.normalize(raw, self.registry, self.Seed)
 	if not cfg then
 		return nil, err
 	end
@@ -69,7 +74,7 @@ end
 
 -- The normalised config that start() would use right now, or nil + error.
 function Match:get_config()
-	return self.Config.normalize(self.raw_config, self.registry)
+	return self.Config.normalize(self.raw_config, self.registry, self.Seed)
 end
 
 -- ---------------------------------------------------------------- players
@@ -142,6 +147,7 @@ function Match:start()
 	end
 
 	self.cfg = cfg
+	self.match_seed = self:_pick_match_seed(cfg)
 	self.playlist = self.Playlist.new(cfg, self.registry, self.rng)
 	self.roster:add_bots(cfg.bot_count)
 	self.solo = (#self.roster:alive_ids() == 1)
@@ -150,7 +156,9 @@ function Match:start()
 	self.winners = nil
 	self.timer = cfg.countdown_s
 
-	self.events:emit("match_started", { participants = self.roster:alive_ids(), config = cfg })
+	self.events:emit("match_started", {
+		participants = self.roster:alive_ids(), config = cfg, seed = self.match_seed,
+	})
 	self:_set_state(S.COUNTDOWN)
 	return true
 end
@@ -189,6 +197,7 @@ function Match:reset()
 	self.current_game = nil
 	self.playlist = nil
 	self.cfg = nil
+	self.match_seed = nil
 	self.round_no = 0
 	self.results = {}
 	self.winners = nil
@@ -211,6 +220,7 @@ function Match:status()
 	end
 	return {
 		state = self.state,
+		seed = self.match_seed, -- nil until the match starts
 		round = self.round_no,
 		game = self.current_game,
 		participants = self.roster:snapshot(),
@@ -224,6 +234,20 @@ function Match:status()
 end
 
 -- ---------------------------------------------------------------- internals
+
+-- Seed for this whole match/tournament. Precedence: the seed the game_edit user configured; else
+-- derived from the server seed and how many matches this session has started; else drawn from rng.
+-- It is announced in `match_started` and status() so a match can be replayed.
+function Match:_pick_match_seed(cfg)
+	self.matches_started = self.matches_started + 1
+	if cfg.seed ~= nil then
+		return cfg.seed
+	end
+	if self.server_seed ~= nil then
+		return self.Seed.derive(self.server_seed, "match", self.matches_started)
+	end
+	return self.rng(2147483647) - 1
+end
 
 function Match:_set_state(new)
 	local old = self.state
@@ -269,16 +293,27 @@ function Match:_begin_round()
 			for _, id in ipairs(alive) do
 				kinds[id] = self.roster:kind_of(id)
 			end
+			-- Seeds a minigame can use for deterministic maps. `game` is the same every time this game is
+			-- played in this match; `round` differs per round. (docs/WORLDGEN.md)
+			local seeds = {
+				server = self.server_seed,
+				match = self.match_seed,
+				game = self.Seed.derive(self.match_seed, "game", name),
+				round = self.Seed.derive(self.match_seed, "round", self.round_no, name),
+			}
 			self.instance = def.create({
 				participants = copy_list(alive),
 				kinds = kinds,
 				rng = self.rng,
+				seed = seeds.round,
+				seeds = seeds,
+				worldgen = self.worldgen,
 			})
 			self.current_game = name
 			self:_set_state(S.PLAYING)
 			self.events:emit("round_started", {
 				round = self.round_no, game = name, title = def.title,
-				participants = alive, kinds = kinds,
+				participants = alive, kinds = kinds, seed = seeds.round, seeds = seeds,
 			})
 			return
 		end

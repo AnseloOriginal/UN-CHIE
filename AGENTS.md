@@ -18,6 +18,9 @@ You MAY:
 You MUST NOT:
 - Invent a minigame, or add one "as an example". (Test fixtures in `tests/fixtures/` are fake games for
   testing the engine; they are never shipped and never copied into `mods/`.)
+- Invent map **chunks** or **rulesets**, or ship a pre-built map. Chunks and the rules a minigame's map follows are
+  game design: humans write them (`author` is required on every chunk). Fake chunks for tests live in
+  `tests/fixtures/chunks.lua` only.
 - Change `docs/GAME_DESIGN.md` or any `docs/minigames/*.md` spec. Those are human-owned.
 - Fill gaps in a spec by guessing. If the spec does not say, write a concern and implement only what is specified
   (or stop and ask).
@@ -77,4 +80,8 @@ More: `docs/TESTING.md`.
 - Tabs for indentation in Lua, as in the Luanti ecosystem.
 - Player ids are Luanti player names; bot ids look like `bot:3` (colon cannot occur in a player name).
 - Privilege `game_edit` gates configuring/starting/resetting a match. Never bypass it in adapters.
+- **Maps are generated, never pre-created.** Anything about a map (layout, spawns, loot, decoration) must be a pure
+  function of a seed: use `ctx.seed`/`ctx.seeds` and `ctx.worldgen` (`docs/WORLDGEN.md`), never `math.random`, time,
+  or iteration order. Do not change the algorithms in `unchie_core/src/seed.lua`, `rng.lua`, `noise.lua` or `layout.lua`
+  without updating the pinned values in `tests/specs/seed_spec.lua` on purpose: it changes every map made from a saved seed.
 - Keep changes small and focused; update the docs in the same change when you alter a contract.

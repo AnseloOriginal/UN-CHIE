@@ -128,4 +128,36 @@ function F.slow(name)
 	})
 end
 
+-- Records the seeds the match hands to the round (into `sink`, a list) and ends after 1 second.
+function F.records_seeds(name, sink)
+	return base(name or "fixture:records_seeds", {
+		create = function(ctx)
+			sink[#sink + 1] = { seed = ctx.seed, seeds = ctx.seeds, has_worldgen = ctx.worldgen ~= nil }
+			local elapsed = 0
+			return {
+				on_tick = function(_, dt) elapsed = elapsed + dt end,
+				is_finished = function() return elapsed >= 1 end,
+				get_result = function() return { eliminated = {} } end,
+			}
+		end,
+	})
+end
+
+-- Builds a map layout from the seed of the given scope ("round", "game" or "match") through
+-- ctx.worldgen, records its signature into `sink`, and ends after 1 second.
+function F.generates_layout(name, sink, rules, scope)
+	return base(name or "fixture:generates_layout", {
+		create = function(ctx)
+			local layout, err = ctx.worldgen.generate(rules, ctx.seeds[scope or "round"])
+			sink[#sink + 1] = layout and layout:signature() or ("error:" .. tostring(err))
+			local elapsed = 0
+			return {
+				on_tick = function(_, dt) elapsed = elapsed + dt end,
+				is_finished = function() return elapsed >= 1 end,
+				get_result = function() return { eliminated = {} } end,
+			}
+		end,
+	})
+end
+
 return F

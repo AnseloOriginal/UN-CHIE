@@ -5,7 +5,7 @@
 local H = dofile(UNCHIE_ROOT .. "tests/support/harness.lua")
 local F = dofile(UNCHIE_ROOT .. "tests/fixtures/games.lua")
 
-local function boot()
+local function boot(settings)
 	local R = { commands = {}, joins = {}, leaves = {}, steps = {}, chat = {}, privs = {}, forms = {}, fields = {} }
 	local store = {}
 	local fake = {}
@@ -36,6 +36,9 @@ local function boot()
 	function fake.get_connected_players() return {} end
 	function fake.show_formspec(name, form, spec) R.forms[#R.forms + 1] = { name = name, form = form, spec = spec } end
 	function fake.add_entity() return nil end
+	if settings then
+		fake.settings = { get = function(_, key) return settings[key] end }
+	end
 
 	local saved = { core = _G.core, unchie = _G.unchie, vector = _G.vector }
 	_G.core, _G.unchie, _G.vector = fake, nil, { round = function(p) return p end }
@@ -121,5 +124,47 @@ describe("Luanti glue (against a fake engine)", function()
 		expect_equal(untouched, "random")
 		expect_equal(cfg.mode, "playlist")
 		expect_equal(cfg.bot_count, 9)
+	end)
+
+	it("chunk mods can register chunks and minigames can generate maps through the public API", function()
+		local R = boot()
+		local C = dofile(H.root .. "tests/fixtures/chunks.lua")
+		R.unchie.register_chunk(C.open("fixture:open", 1))
+		R.unchie.register_chunk(C.free("fixture:free", 1))
+		local layout = R.unchie.worldgen.generate({ cols = 3, rows = 3 }, "glue")
+		local cells = layout and #layout.cells
+		local has_chunks = R.unchie.chunks:count()
+		R.restore()
+		expect_equal(has_chunks, 2)
+		expect_equal(cells, 9)
+	end)
+
+	it("the unchie_seed engine setting becomes the server seed, so matches are reproducible", function()
+		local function first_match_seed(settings)
+			local R = boot(settings)
+			R.privs.admin = { game_edit = true }
+			R.unchie.register_minigame(F.slow("fixture:g"))
+			R.join("admin")
+			R.run("admin", "start")
+			local seed = R.unchie.match:status().seed
+			R.restore()
+			return seed
+		end
+		local a = first_match_seed({ unchie_seed = "my world" })
+		local b = first_match_seed({ unchie_seed = "my world" })
+		local c = first_match_seed({ unchie_seed = "other world" })
+		expect_true(a ~= nil)
+		expect_equal(a, b)
+		expect_true(a ~= c)
+	end)
+
+	it("a blank unchie_seed setting is the same as not setting it", function()
+		local R = boot({ unchie_seed = "" })
+		R.privs.admin = { game_edit = true }
+		R.unchie.register_minigame(F.slow("fixture:g"))
+		R.join("admin")
+		local started = R.run("admin", "start")
+		R.restore()
+		expect_true(started)
 	end)
 end)

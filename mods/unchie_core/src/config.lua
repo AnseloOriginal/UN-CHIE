@@ -1,5 +1,6 @@
 -- Validation/normalisation of a session setup (what a game_edit user chooses in the lobby).
 -- Returns cfg on success, or nil + an error code string.
+-- `Seed` (optional, the core's seed module) is needed only to accept the optional `seed` setting.
 
 local Config = {}
 
@@ -17,7 +18,7 @@ local function integer_in(v, lo, hi)
 	return type(v) == "number" and v == math.floor(v) and v >= lo and v <= hi
 end
 
-function Config.normalize(raw, registry)
+function Config.normalize(raw, registry, Seed)
 	raw = raw or {}
 	local D = Config.DEFAULTS
 	local cfg = {}
@@ -62,6 +63,15 @@ function Config.normalize(raw, registry)
 		return nil, "invalid_bot_count"
 	end
 	cfg.bot_count = bots
+
+	-- Optional map seed for this match/tournament (number or text). Unset (or blank) = the match picks one.
+	if Seed and raw.seed ~= nil and raw.seed ~= "" then
+		local seed = Seed.normalize(raw.seed)
+		if seed == nil then
+			return nil, "invalid_seed"
+		end
+		cfg.seed = seed
+	end
 
 	for _, key in ipairs({ "countdown_s", "intermission_s" }) do
 		local v = raw[key]

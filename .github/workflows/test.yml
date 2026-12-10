@@ -5,5 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1 luajit lua5.4
+      # Map generation must give identical results on every Lua (docs/WORLDGEN.md, "Determinism contract").
       - run: lua5.1 tests/run.lua
+      - run: luajit tests/run.lua
+      - run: lua5.4 tests/run.lua

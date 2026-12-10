@@ -1,0 +1,6 @@
+# Settings for UN & CHIE (shown in Luanti's settings menu).
+
+# Server map seed. Leave blank for a random seed per match.
+# A number or any text (max 64 characters). When set, the seed of every match is derived from it,
+# so the whole history of maps on this server can be replayed. See docs/WORLDGEN.md.
+unchie_seed (Server map seed) string

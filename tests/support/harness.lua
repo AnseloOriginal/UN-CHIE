@@ -23,12 +23,12 @@ function H.seeded_rng(seed)
 	end
 end
 
--- opts.games: list of definitions to register; opts.seed: rng seed
+-- opts.games: list of definitions to register; opts.seed: rng seed; opts.server_seed: map seed of the server
 -- Returns session + `log` (every event emitted, in order) and `names` (event names only).
 function H.new_session(opts)
 	opts = opts or {}
 	local core = H.load_core()
-	local s = core.create({ rng = H.seeded_rng(opts.seed or 1) })
+	local s = core.create({ rng = H.seeded_rng(opts.seed or 1), seed = opts.server_seed })
 	for _, def in ipairs(opts.games or {}) do
 		s.registry:register(def)
 	end

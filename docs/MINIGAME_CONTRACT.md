@@ -14,7 +14,10 @@ return {
 	-- Called once per round. ctx = {
 	--   participants = { "alice", "bot:1", ... },  -- everyone alive, in join order
 	--   kinds        = { alice = "human", ["bot:1"] = "bot" },
-	--   rng          = function(n) -> integer 1..n } -- the ONLY source of randomness
+	--   rng          = function(n) -> integer 1..n, -- source of randomness for gameplay decisions
+	--   seed         = 2537214094,   -- this ROUND's map seed (= seeds.round)
+	--   seeds        = { server = nil|n, match = n, game = n, round = n },  -- see docs/WORLDGEN.md
+	--   worldgen     = { generate = function(ruleset, seed) -> layout|nil,err, Seed=, Rng=, Noise= } }
 	create = function(ctx)
 		return {
 			on_tick     = function(self, dt) end,        -- required: advance time by dt seconds
@@ -40,5 +43,14 @@ return {
 ## Guarantees the minigame must give (checked automatically by `minigame_contract_spec`)
 1. **Terminates on its own** for the min, middle and max player count, even if no human ever acts.
 2. **Only eliminates players who were in the round**, each at most once.
-3. **Deterministic** for a given rng seed (use `ctx.rng`, never `math.random`/`os.time`).
+3. **Deterministic** for a given rng seed (use `ctx.rng`, never `math.random`/`os.time`). **Maps, spawn points,
+   loot and any other generated layout must come from the seeds** (`ctx.seed`/`ctx.seeds` with `ctx.worldgen`), so the
+   same seed always rebuilds the same arena. Pick the scope in the minigame spec: `seeds.round` (new map each round),
+   `seeds.game` (same map whenever this game is played in the match), `seeds.match` (one map family per tournament).
 4. `logic.lua` uses no engine API (see `architecture_spec`). World effects go in `init.lua`.
+
+## Should (not machine-checked, but required for anything with a generated map)
+- If the game builds a layout, its own spec generates it for many seeds (say 100) and requires that none returns an
+  error: `no_valid_layout` at runtime would break a round. Rules and chunks come from the human-written spec.
+- Chunk contents that vary (decoration, loot, heights) are drawn from `cell.seed`, not from one shared stream,
+  so they do not depend on generation order.
