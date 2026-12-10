@@ -32,6 +32,31 @@ local function copy_list(t)
 	return out
 end
 
+-- Round results contain two nested arrays. Return a detached snapshot to callers.
+local function copy_results(results)
+	local out = {}
+	for i, result in ipairs(results) do
+		out[i] = {
+			round = result.round,
+			game = result.game,
+			eliminated = copy_list(result.eliminated or {}),
+			survivors = copy_list(result.survivors or {}),
+		}
+	end
+	return out
+end
+
+local function copy_config(raw)
+	local out = {}
+	for key, value in pairs(raw) do
+		out[key] = value
+	end
+	if type(raw.playlist) == "table" then
+		out.playlist = copy_list(raw.playlist)
+	end
+	return out
+end
+
 -- opts: registry, events, rng(n)->1..n, deps = {Roster=, Playlist=, Config=, Seed=},
 --       server_seed (optional normalised seed), worldgen (optional; handed to minigames as ctx.worldgen)
 function Match.new(opts)
@@ -67,7 +92,7 @@ function Match:configure(raw)
 	if not cfg then
 		return nil, err
 	end
-	self.raw_config = raw
+	self.raw_config = copy_config(raw or {})
 	self.events:emit("config_changed", { config = cfg })
 	return true
 end
@@ -239,7 +264,7 @@ function Match:status()
 		time_left = waiting and math.max(0, self.timer) or nil,
 		winners = self.winners and copy_list(self.winners) or nil,
 		human_winners = human_winners,
-		results = self.results,
+		results = copy_results(self.results),
 	}
 end
 
