@@ -29,6 +29,16 @@ function Playlist:remaining()
 	return self.total - self.position
 end
 
+-- The game that next() will return, when that is already known: only in playlist mode.
+-- Random mode picks when the round begins (using the shared rng), so it can't be peeked
+-- without disturbing determinism; callers show "random game" instead.
+function Playlist:peek()
+	if self.position >= self.total or self.cfg.mode ~= "playlist" then
+		return nil
+	end
+	return self.cfg.playlist[self.position + 1]
+end
+
 function Playlist:next()
 	if self.position >= self.total then
 		return nil

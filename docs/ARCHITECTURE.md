@@ -6,7 +6,10 @@
 |-----|-------|----------------|
 | `unchie_core` | logic (+ tiny init) | `Registry` (minigame definitions), `Config` (validate a setup), `Playlist` (what's next: ordered or random), `Roster` (humans + bots, alive/eliminated), `Match` (state machine), `Events` (bus). **Map generation:** `Seed`, `Rng`, `Noise`, `Chunks` (chunk library), `Ruleset`, `Layout` (see [WORLDGEN.md](WORLDGEN.md)). Publishes `unchie.*`. |
 | `unchie_platform` | adapter | Privilege `game_edit`, `/unchie` command dispatcher, join/leave hooks, the globalstep that calls `match:tick`, chat announcements. |
-| `unchie_lobby` | logic (`src/form.lua`) + adapter | Lobby platform and spawn; the setup form where a `game_edit` player picks **playlist or random, which games, rounds, number of bots**. |
+| `unchie_lobby` | logic (`src/plan.lua`, `lobby.lua`, `walker.lua`, `hud.lua`, `form.lua`) + adapter | The lobby building (per-player cubicles around a main area, red shell, lava), its rules (no hitting, lava respawn), the next-game overlay, bot walking, and the setup form. See `docs/LOBBY.md`. |
+| `unchie_player` | logic (`src/appearance.lua`, `pose.lua`, `form.lua`) + adapter | Base player model with elbow/knee joints, SkinDB skins, name colour. See `docs/PLAYER_MODEL.md`. |
+| `player_api` | adapter | Minimal Minetest-Game-compatible `player_api` (needed by SkinDB). |
+| `skinsdb` | third party (submodule) | Skin storage and list. Not ours; GPLv3. |
 | `unchie_bots` | adapter | Bot entity bodies (`unchie.bots.spawn/remove`). Decisions are made by minigame logic, not here. |
 | `unchie_game_<name>` | logic (`logic.lua`) + adapter (`init.lua`) | One per human-designed minigame. |
 

@@ -4,54 +4,19 @@
 
 local H = dofile(UNCHIE_ROOT .. "tests/support/harness.lua")
 local F = dofile(UNCHIE_ROOT .. "tests/fixtures/games.lua")
+local E = dofile(UNCHIE_ROOT .. "tests/support/fake_engine.lua")
+
+local MODS = {
+    "unchie_core",
+    "unchie_platform",
+    "unchie_bots",
+    "player_api",
+    "unchie_player",
+    "unchie_lobby"
+}
 
 local function boot(settings)
-	local R = { commands = {}, joins = {}, leaves = {}, steps = {}, chat = {}, privs = {}, forms = {}, fields = {} }
-	local store = {}
-	local fake = {}
-	function fake.get_modpath(name) return H.root .. "mods/" .. name end
-	function fake.register_privilege() end
-	function fake.register_chatcommand(name, def) R.commands[name] = def end
-	function fake.register_on_joinplayer(fn) R.joins[#R.joins + 1] = fn end
-	function fake.register_on_leaveplayer(fn) R.leaves[#R.leaves + 1] = fn end
-	function fake.register_globalstep(fn) R.steps[#R.steps + 1] = fn end
-	function fake.register_node() end
-	function fake.register_entity() end
-	function fake.register_on_player_receive_fields(fn) R.fields[#R.fields + 1] = fn end
-	function fake.chat_send_all(m) R.chat[#R.chat + 1] = m end
-	function fake.chat_send_player(n, m) R.chat[#R.chat + 1] = n .. ": " .. m end
-	function fake.colorize(_, t) return t end
-	function fake.check_player_privs(name, privs)
-		for p in pairs(privs) do if not (R.privs[name] and R.privs[name][p]) then return false end end
-		return true
-	end
-	function fake.get_mod_storage()
-		return { get_string = function(_, k) return store[k] or "" end, set_string = function(_, k, v) store[k] = v end }
-	end
-	function fake.string_to_pos() return { x = 0, y = 10, z = 0 } end
-	function fake.pos_to_string() return "(0,10,0)" end
-	function fake.emerge_area(_, _, cb) cb(nil, nil, 0) end
-	function fake.bulk_set_node() end
-	function fake.get_player_by_name() return nil end
-	function fake.get_connected_players() return {} end
-	function fake.show_formspec(name, form, spec) R.forms[#R.forms + 1] = { name = name, form = form, spec = spec } end
-	function fake.add_entity() return nil end
-	if settings then
-		fake.settings = { get = function(_, key) return settings[key] end }
-	end
-
-	local saved = { core = _G.core, unchie = _G.unchie, vector = _G.vector }
-	_G.core, _G.unchie, _G.vector = fake, nil, { round = function(p) return p end }
-	for _, mod in ipairs({ "unchie_core", "unchie_platform", "unchie_lobby", "unchie_bots" }) do
-		dofile(H.root .. "mods/" .. mod .. "/init.lua")
-	end
-	R.unchie = _G.unchie
-	R.restore = function() _G.core, _G.unchie, _G.vector = saved.core, saved.unchie, saved.vector end
-
-	function R.player(name) return { get_player_name = function() return name end } end
-	function R.join(name) for _, fn in ipairs(R.joins) do fn(R.player(name)) end end
-	function R.run(name, param) return R.commands.unchie.func(name, param) end
-	return R
+    return E.boot(MODS,settings)
 end
 
 describe("Luanti glue (against a fake engine)", function()

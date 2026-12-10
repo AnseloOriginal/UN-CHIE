@@ -218,9 +218,16 @@ function Match:status()
 			end
 		end
 	end
+	-- What the lobby shows as "next": known up front only in playlist mode.
+	local cfg = self.cfg or (self:get_config())
+	local next_game
+	if self.playlist then
+		next_game = self.playlist:peek()
+	elseif self.state == S.LOBBY and cfg and cfg.mode == "playlist" then
+		next_game = cfg.playlist[1]
+	end
 	return {
 		state = self.state,
-		seed = self.match_seed, -- nil until the match starts
 		round = self.round_no,
 		game = self.current_game,
 		participants = self.roster:snapshot(),

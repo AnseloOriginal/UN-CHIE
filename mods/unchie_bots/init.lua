@@ -18,6 +18,7 @@ core.register_entity("unchie_bots:bot", {
 	},
 	on_activate = function(self)
 		self.object:set_armor_groups({ immortal = 1 })
+		self.object:set_acceleration({ x = 0, y = -9.8, z = 0 }) -- bots stand on the floor
 	end,
 })
 
@@ -38,6 +39,28 @@ end
 
 function unchie.bots.get(id)
 	return active[id]
+end
+
+-- Walk toward (x, z) at `speed` nodes/second, or stop when x is nil. Keeps falling speed.
+-- Used by the lobby; minigames can use it too.
+function unchie.bots.walk_toward(id, x, z, speed)
+	local obj = active[id]
+	if not obj then return false end
+	local vy = obj:get_velocity().y
+	if x == nil then
+		obj:set_velocity({ x = 0, y = vy, z = 0 })
+		return true
+	end
+	local p = obj:get_pos()
+	local dx, dz = x - p.x, z - p.z
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len < 0.01 then
+		obj:set_velocity({ x = 0, y = vy, z = 0 })
+		return true
+	end
+	obj:set_velocity({ x = dx / len * speed, y = vy, z = dz / len * speed })
+	obj:set_yaw(math.atan2(-dx, dz))
+	return true
 end
 
 function unchie.bots.remove(id)
