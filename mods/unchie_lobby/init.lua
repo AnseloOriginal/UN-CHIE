@@ -128,15 +128,18 @@ core.register_on_leaveplayer(function(player)
 	leave(name)
 end)
 
--- Everyone goes back to the lobby when a match is reset or ends; eliminated humans wait there.
-unchie.events:on("match_reset", function()
+-- Everyone goes back to the lobby when a match is reset or finishes; eliminated humans wait there.
+local function return_players_to_lobby()
 	for id in pairs(lobby.plan.residents) do
 		if id:match("^bot:") then leave(id) end
 	end
 	for _, player in ipairs(core.get_connected_players()) do
 		unchie.lobby.send_to_lobby(player:get_player_name())
 	end
-end)
+end
+
+unchie.events:on("match_reset", return_players_to_lobby)
+unchie.events:on("match_finished", return_players_to_lobby)
 
 unchie.events:on("player_eliminated", function(e)
 	if e.kind == "human" then

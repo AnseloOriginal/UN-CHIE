@@ -18,8 +18,21 @@ local function integer_in(v, lo, hi)
 	return type(v) == "number" and v == math.floor(v) and v >= lo and v <= hi
 end
 
+local function finite_non_negative(v)
+	return type(v) == "number"
+		and v == v                 -- reject NaN
+		and v ~= math.huge
+		and v ~= -math.huge
+		and v >= 0
+end
+
 function Config.normalize(raw, registry, Seed)
-	raw = raw or {}
+	if raw == nil then
+		raw = {}
+	elseif type(raw) ~= "table" then
+		return nil, "invalid_config"
+	end
+
 	local D = Config.DEFAULTS
 	local cfg = {}
 
@@ -76,7 +89,7 @@ function Config.normalize(raw, registry, Seed)
 	for _, key in ipairs({ "countdown_s", "intermission_s" }) do
 		local v = raw[key]
 		if v == nil then v = D[key] end
-		if type(v) ~= "number" or v < 0 then
+		if not finite_non_negative(v) then
 			return nil, "invalid_" .. key
 		end
 		cfg[key] = v

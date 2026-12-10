@@ -82,3 +82,4 @@ unchie.events:on("player_eliminated", function(e)
 end)
 
 unchie.events:on("match_reset", unchie.bots.remove_all)
+unchie.events:on("match_finished", unchie.bots.remove_all)
