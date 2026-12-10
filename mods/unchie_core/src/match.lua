@@ -228,6 +228,9 @@ function Match:status()
 	end
 	return {
 		state = self.state,
+		mode = cfg and cfg.mode or nil,
+		next_game = next_game,
+		seed = self.match_seed,
 		round = self.round_no,
 		game = self.current_game,
 		participants = self.roster:snapshot(),
