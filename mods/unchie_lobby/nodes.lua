@@ -1,5 +1,5 @@
 -- ADAPTER: block definitions for the lobby. Behaviour of the interactive blocks is deliberately
--- tiny: the customization block opens unchie_player's form, the league block is a stub.
+-- tiny: the customization block opens unchie_player's form, the league block shows the leaderboards.
 
 local function structural(name, desc, def)
 	def.description = desc
@@ -49,10 +49,10 @@ structural("customize", "Customization block", {
 
 structural("league", "League block", {
 	tiles = { "unchie_lobby_league.png" }, light_source = 8,
-	on_construct = function(pos) set_infotext(pos, "League (coming soon)") end,
+	on_construct = function(pos) set_infotext(pos, "League: leaderboards (right-click)") end,
 	on_rightclick = function(_, _, clicker)
 		if clicker and clicker:is_player() then
-			core.chat_send_player(clicker:get_player_name(), "The League is coming soon.")
+			core.chat_send_player(clicker:get_player_name(), unchie.leaderboard:text())
 		end
 	end,
 })

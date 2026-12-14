@@ -9,6 +9,8 @@ return function(load)
 		Playlist = load("playlist"),
 		Roster = load("roster"),
 		Match = load("match"),
+		Scoring = load("scoring"),
+		Leaderboard = load("leaderboard"),
 		-- Seeded, deterministic map generation (docs/WORLDGEN.md).
 		Seed = load("seed"),
 		Chunks = load("chunks"),
@@ -60,7 +62,20 @@ return function(load)
 			worldgen = worldgen,
 			deps = { Roster = api.Roster, Playlist = api.Playlist, Config = api.Config, Seed = api.Seed },
 		})
-		return { registry = registry, events = events, match = match, chunks = chunks, worldgen = worldgen }
+		local leaderboard = api.Leaderboard.new()
+		events:on("match_finished", function(e)
+			local standings = api.Scoring.standings(e.winners, e.rounds)
+			for _, s in ipairs(standings) do
+				s.kind = match.roster:kind_of(s.id)
+			end
+			if leaderboard:record(standings) then
+				events:emit("leaderboard_changed", {})
+			end
+			events:emit("match_scored", { standings = standings })
+		end)
+
+		return { registry = registry, events = events, match = match, chunks = chunks,
+			worldgen = worldgen, leaderboard = leaderboard }
 	end
 
 	return api

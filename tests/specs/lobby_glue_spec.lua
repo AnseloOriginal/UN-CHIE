@@ -227,13 +227,13 @@ describe("Lobby wiring: the blocks", function()
 		expect_equal(form.name, "alice")
 	end)
 
-	it("the league block is a placeholder", function()
+	it("the league block shows the leaderboards", function()
 		local R = boot()
 		local a = R.join("alice")
 		R.registered["unchie_lobby:league"].on_rightclick({ x = 0, y = 0, z = 0 }, {}, a)
 		local last = R.chat[#R.chat]
 		R.restore()
-		expect_true(last:find("coming soon", 1, true))
+		expect_true(last:find("Last match:", 1, true) and last:find("All time:", 1, true))
 	end)
 
 	it("the lava cannot hurt, and the blocks cannot be dug away", function()

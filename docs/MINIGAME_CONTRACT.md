@@ -23,7 +23,10 @@ return {
 			on_tick     = function(self, dt) end,        -- required: advance time by dt seconds
 			is_finished = function(self) return false end, -- required: true when the round is over
 			get_result  = function(self)                   -- required: called once, after is_finished()
-				return { eliminated = { "alice" } }        -- ids eliminated THIS round
+				return {
+					eliminated = { "alice" },              -- ids eliminated THIS round
+					ranking    = { "alice" },              -- optional: those ids, best first (docs/SCORING.md)
+				}
 			end,
 
 			on_action     = function(self, id, action, data) end, -- optional: a player/bot did something
@@ -39,6 +42,8 @@ return {
   and its result is delivered to `on_action`.
 - A participant who leaves is eliminated by the engine; `on_player_left` is only a notification.
 - Ids in `eliminated` that are not alive participants are ignored.
+- Ids in `ranking` that this round did not eliminate, and repeats, are ignored.
+- Points for 2nd and 3rd place need `ranking` when a round eliminates more than one player.
 
 ## Guarantees the minigame must give (checked automatically by `minigame_contract_spec`)
 1. **Terminates on its own** for the min, middle and max player count, even if no human ever acts.

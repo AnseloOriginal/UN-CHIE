@@ -72,6 +72,13 @@ unchie.register_subcommand("status", {
 	end,
 })
 
+unchie.register_subcommand("leaderboard", {
+	description = "Show the last match and all-time leaderboards",
+	func = function()
+		return true, unchie.leaderboard:text()
+	end,
+})
+
 unchie.register_subcommand("start", {
 	description = "Start the match with the current setup",
 	privs = { game_edit = true },
@@ -126,6 +133,12 @@ end)
 events:on("player_eliminated", function(e)
 	if e.kind == "human" then
 		unchie.broadcast(e.id .. " has been eliminated.")
+	end
+end)
+
+events:on("match_scored", function(e)
+	for _, s in ipairs(e.standings) do
+		unchie.broadcast(("Points: %s +%d"):format(s.id, s.points))
 	end
 end)
 

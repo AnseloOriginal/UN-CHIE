@@ -41,6 +41,7 @@ local function copy_results(results)
 			game = result.game,
 			eliminated = copy_list(result.eliminated or {}),
 			survivors = copy_list(result.survivors or {}),
+			ranking = copy_list(result.ranking or {}),
 		}
 	end
 	return out
@@ -377,6 +378,15 @@ function Match:_end_round()
 	local result = self.instance:get_result() or {}
 	local eliminated = self:_eliminate(result.eliminated or {}, "round_result")
 	local game, round = self.current_game, self.round_no
+	-- Only players this round actually eliminated can be ranked, each once.
+	local rankable, ranking = {}, {}
+	for _, id in ipairs(eliminated) do rankable[id] = true end
+	for _, id in ipairs(result.ranking or {}) do
+		if rankable[id] then
+			ranking[#ranking + 1] = id
+			rankable[id] = nil
+		end
+	end
 	self.instance = nil
 	self.current_game = nil
 
@@ -384,6 +394,7 @@ function Match:_end_round()
 	self.results[#self.results + 1] = {
 		round = round, game = game,
 		eliminated = copy_list(eliminated), survivors = copy_list(survivors),
+		ranking = ranking,
 	}
 	self.events:emit("round_ended", {
 		round = round, game = game,

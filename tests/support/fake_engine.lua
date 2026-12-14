@@ -6,13 +6,14 @@ local E = {}
 
 local function copy(p) return { x = p.x, y = p.y, z = p.z } end
 
-function E.boot(mods, settings)
+-- stored: optional table standing in for mod storage, to simulate a server restart.
+function E.boot(mods, settings, stored)
 	local R = {
 		commands = {}, joins = {}, leaves = {}, steps = {}, chat = {}, privs = {}, forms = {}, fields = {},
 		punches = {}, registered = {}, bulk = {}, set_nodes = {}, entities = {}, players = {}, order = {},
 		skin_calls = {}, events_log = {},
 	}
-	local store, next_id = {}, 0
+	local store, next_id = stored or {}, 0
 	local fake = {}
 
 	fake.settings = {
@@ -45,6 +46,19 @@ function E.boot(mods, settings)
 	end
 	function fake.get_mod_storage()
 		return { get_string = function(_, k) return store[k] or "" end, set_string = function(_, k, v) store[k] = v end }
+	end
+	-- Stand-ins for core.serialize / core.deserialize, for flat tables of tables.
+	function fake.serialize(v)
+		if type(v) ~= "table" then
+			return type(v) == "string" and ("%q"):format(v) or tostring(v)
+		end
+		local parts = {}
+		for k, x in pairs(v) do parts[#parts + 1] = "[" .. fake.serialize(k) .. "]=" .. fake.serialize(x) end
+		return "{" .. table.concat(parts, ",") .. "}"
+	end
+	function fake.deserialize(s)
+		local chunk = (loadstring or load)("return " .. s)
+		return chunk and chunk()
 	end
 	function fake.string_to_pos() return { x = 0, y = 10, z = 0 } end
 	function fake.pos_to_string() return "(0,10,0)" end

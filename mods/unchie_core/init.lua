@@ -17,11 +17,26 @@ end
 
 local session = api.create({ seed = server_seed })
 
+-- The global leaderboard is saved with the world. If the saved text cannot be read, leave it
+-- untouched instead of overwriting it with an empty board.
+local storage = core.get_mod_storage()
+local saved = storage:get_string("leaderboard")
+local data = saved ~= "" and core.deserialize(saved) or nil
+if saved ~= "" and type(data) ~= "table" then
+	core.log("error", "[unchie_core] saved leaderboard is unreadable; new points will not be saved")
+else
+	session.leaderboard:load(data)
+	session.events:on("leaderboard_changed", function()
+		storage:set_string("leaderboard", core.serialize(session.leaderboard:export()))
+	end)
+end
+
 unchie = unchie or {}
 unchie.core = api
 unchie.registry = session.registry
 unchie.events = session.events
 unchie.match = session.match
+unchie.leaderboard = session.leaderboard
 unchie.chunks = session.chunks       -- chunk library (docs/WORLDGEN.md)
 unchie.worldgen = session.worldgen   -- pure map-generation helpers: generate, Seed, Rng, Noise
 

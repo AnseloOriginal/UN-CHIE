@@ -30,4 +30,18 @@ Options: skip (current); let the designer specify a fallback game; end the match
 ## [open] Winners when the playlist ends with several survivors   (project setup)
 Where: `unchie_core/src/match.lua` (`_finish`)
 Problem: everyone alive after the last round is a co-winner. The design may want a tiebreaker or final round.
+Answer (requester, 2026-12-14): all co-winners, full win points each. See `docs/SCORING.md`. To be marked resolved by a human.
 
+
+## [open] Points can be farmed                                  (2026-12-14, LLM)
+Where: `docs/SCORING.md`, `unchie_core/src/scoring.lua`
+Problem: a lone human, or a match against only bots, still earns points for surviving. Whoever has `game_edit`
+chooses the bots, games and rounds, and can repeat such matches.
+Why it matters: the all-time leaderboard may stop reflecting competition.
+Options: require a minimum number of humans; score only some setups; leave as is.
+
+## [open] Scoring cases the answers did not cover               (2026-12-14, LLM)
+Where: `docs/SCORING.md`
+Problem: the value of 2nd place was not clearly stated; also open are points per match or per round, the place
+after tied winners, a match with no survivor, and bots taking places. Current behaviour is listed in `docs/SCORING.md`.
+Why it matters: each changes who tops the leaderboard.
