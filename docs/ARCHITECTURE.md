@@ -9,7 +9,7 @@
 | `unchie_lobby` | logic (`src/plan.lua`, `lobby.lua`, `walker.lua`, `hud.lua`, `form.lua`) + adapter | The lobby building (per-player cubicles around a main area, red shell, lava), its rules (no hitting, lava respawn), the next-game overlay, bot walking, and the setup form. See `docs/LOBBY.md`. |
 | `unchie_player` | logic (`src/appearance.lua`, `pose.lua`, `form.lua`) + adapter | Base player model with elbow/knee joints, SkinDB skins, name colour. See `docs/PLAYER_MODEL.md`. |
 | `player_api` | adapter | Minimal Minetest-Game-compatible `player_api` (needed by SkinDB). |
-| `skinsdb` | third party (submodule) | Skin storage and list. Not ours; GPLv3. |
+| `skinsdb` | third party (vendored copy) | Skin storage and list. Not ours; GPLv3. See `mods/skinsdb/VENDORED.md`. |
 | `unchie_bots` | adapter | Bot entity bodies (`unchie.bots.spawn/remove`). Decisions are made by minigame logic, not here. |
 | `unchie_game_<name>` | logic (`logic.lua`) + adapter (`init.lua`) | One per human-designed minigame. |
 

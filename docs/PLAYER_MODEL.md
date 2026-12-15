@@ -25,8 +25,8 @@ Body ─ Head
 
 ## Customization
 
-* **Skins: SkinDB** (`mods/skinsdb`, a git submodule of minetest-mods/skinsdb, GPLv3 — kept separate from this
-  MIT repo on purpose; clone with `--recursive`). SkinDB stores each player's skin itself. We:
+* **Skins: SkinDB** (`mods/skinsdb`, a copy of minetest-mods/skinsdb committed directly into this repo, GPLv3 — kept
+  in its own folder, separate from this MIT code; see `mods/skinsdb/VENDORED.md`). SkinDB stores each player's skin itself. We:
   register six starter skins (`textures/character_N.png`, `meta/`), wrap `skins.update_player_skin` so our model
   replaces SkinDB's after it has done its work, and only list skins in the 1.0 (64x32) format.
 * **Name colour**: kept in player metadata (`src/appearance.lua`), applied to the nametag and to chat.

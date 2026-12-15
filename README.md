@@ -14,8 +14,8 @@ Squid Game, Tomodachi Game and The Hunger Games.
 (below), the engine glue is only tested against a fake engine.
 
 ## Running it
-1. Needs **Luanti 5.9 or newer**. Clone with submodules (SkinDB is one):
-   `git clone --recursive <repo>` (or `git submodule update --init` in an existing clone).
+1. Needs **Luanti 5.9 or newer**. A plain `git clone <repo>` (or a ZIP download) is enough: SkinDB is
+   included in `mods/skinsdb`, so there are no submodules to fetch.
    Put the folder in Luanti's `games/` directory as `unchie`.
 2. Create a world with the **UN & CHIE** game (singlenode mapgen).
 3. Commands: `/unchie help`. Grant yourself `game_edit` (`/grant <name> game_edit`) if not in singleplayer.
@@ -34,4 +34,4 @@ Needs only Lua 5.1/LuaJIT. See [docs/TESTING.md](docs/TESTING.md).
 
 Generated assets (player model, skins, lobby textures) come from `tools/*.py`; rerun them to regenerate.
 
-MIT licensed, except `mods/skinsdb` (third party, GPLv3).
+MIT licensed, except `mods/skinsdb` (third party, GPLv3, copied into this repo; see `mods/skinsdb/VENDORED.md`).
