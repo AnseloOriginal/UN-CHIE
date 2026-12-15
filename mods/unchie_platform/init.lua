@@ -73,7 +73,7 @@ unchie.register_subcommand("status", {
 })
 
 unchie.register_subcommand("leaderboard", {
-	description = "Show the last match and all-time leaderboards",
+	description = "Show the match and all-time leaderboards",
 	func = function()
 		return true, unchie.leaderboard:text()
 	end,
@@ -136,7 +136,7 @@ events:on("player_eliminated", function(e)
 	end
 end)
 
-events:on("match_scored", function(e)
+events:on("round_scored", function(e)
 	for _, s in ipairs(e.standings) do
 		unchie.broadcast(("Points: %s +%d"):format(s.id, s.points))
 	end
@@ -148,4 +148,5 @@ events:on("match_finished", function(e)
 	else
 		unchie.broadcast("No human survived.")
 	end
+	unchie.broadcast(unchie.leaderboard:text(3))
 end)

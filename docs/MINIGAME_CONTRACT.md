@@ -43,7 +43,7 @@ return {
 - A participant who leaves is eliminated by the engine; `on_player_left` is only a notification.
 - Ids in `eliminated` that are not alive participants are ignored.
 - Ids in `ranking` that this round did not eliminate, and repeats, are ignored.
-- Points for 2nd and 3rd place need `ranking` when a round eliminates more than one player.
+- Points for 2nd and 3rd place need `ranking` when a round eliminates more than one player. Everyone who survives a round scores 3 for it.
 
 ## Guarantees the minigame must give (checked automatically by `minigame_contract_spec`)
 1. **Terminates on its own** for the min, middle and max player count, even if no human ever acts.

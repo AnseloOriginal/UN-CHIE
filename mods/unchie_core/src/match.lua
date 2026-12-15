@@ -10,7 +10,7 @@
 --   round_started        {round, game, title, participants, kinds, seed, seeds}
 --   round_skipped        {game, reason, players}
 --   player_eliminated    {id, kind, reason, round}
---   round_ended          {round, game, eliminated, survivors}
+--   round_ended          {round, game, eliminated, survivors, ranking}
 --   match_finished       {winners, human_winners, rounds}
 --   match_reset          {}
 
@@ -399,6 +399,7 @@ function Match:_end_round()
 	self.events:emit("round_ended", {
 		round = round, game = game,
 		eliminated = copy_list(eliminated), survivors = copy_list(survivors),
+		ranking = copy_list(ranking),
 	})
 
 	local nobody_human = self.roster:humans_alive_count() == 0

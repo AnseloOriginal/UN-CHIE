@@ -63,15 +63,19 @@ return function(load)
 			deps = { Roster = api.Roster, Playlist = api.Playlist, Config = api.Config, Seed = api.Seed },
 		})
 		local leaderboard = api.Leaderboard.new()
-		events:on("match_finished", function(e)
-			local standings = api.Scoring.standings(e.winners, e.rounds)
+		events:on("match_started", function()
+			leaderboard:new_match()
+		end)
+		-- Points are awarded after every mini-game and stand even if the match is reset later.
+		events:on("round_ended", function(e)
+			local standings = api.Scoring.round(e.survivors, e.eliminated, e.ranking)
 			for _, s in ipairs(standings) do
 				s.kind = match.roster:kind_of(s.id)
 			end
-			if leaderboard:record(standings) then
+			if leaderboard:record_round(standings) then
 				events:emit("leaderboard_changed", {})
 			end
-			events:emit("match_scored", { standings = standings })
+			events:emit("round_scored", { round = e.round, standings = standings })
 		end)
 
 		return { registry = registry, events = events, match = match, chunks = chunks,

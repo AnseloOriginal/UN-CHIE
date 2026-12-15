@@ -2,21 +2,21 @@ local H = dofile(UNCHIE_ROOT .. "tests/support/harness.lua")
 local F = dofile(UNCHIE_ROOT .. "tests/fixtures/games.lua")
 local E = dofile(UNCHIE_ROOT .. "tests/support/fake_engine.lua")
 
--- A fake game whose result is decided by `pick(participants)`.
-local function game(name, pick)
+-- A fake game whose result is decided by the arguments of out().
+local function game(name, result)
 	local def = F.everyone_survives(name)
-	def.create = function(ctx)
+	def.create = function()
 		return {
 			on_tick = function() end,
 			is_finished = function() return true end,
-			get_result = function() return pick(ctx.participants) end,
+			get_result = function() return result end,
 		}
 	end
 	return def
 end
 
 local function out(eliminated, ranking)
-	return function() return { eliminated = eliminated, ranking = ranking } end
+	return { eliminated = eliminated, ranking = ranking }
 end
 
 local function session(games, humans, bots)
@@ -36,14 +36,14 @@ end
 local function board(s)
 	local lines = {}
 	for i, e in ipairs(s.leaderboard:match_board()) do
-		lines[i] = e.place .. " " .. e.id .. " " .. e.points
+		lines[i] = e.rank .. " " .. e.id .. " " .. e.points
 	end
 	return lines
 end
 
 local FOUR = { "ann", "bo", "cy", "di" }
 
-describe("Scoring", function()
+describe("Scoring (points per mini-game)", function()
 	it("gives 3, 2 and 1 in the order the minigame ranks them", function()
 		local s = session({ game("t:a", out({ "bo", "cy", "di" }, { "di", "bo", "cy" })) }, FOUR)
 		play(s)
@@ -56,17 +56,16 @@ describe("Scoring", function()
 		expect_equal(board(s), { "1 ann 3", "1 bo 3", "3 cy 1" })
 	end)
 
-	it("places later eliminations above earlier ones", function()
-		local s = session({ game("t:a", out({ "di" })), game("t:b", out({ "cy" })),
-			game("t:c", out({ "bo" })) }, FOUR)
+	it("scores a lone elimination without a ranking", function()
+		local s = session({ game("t:a", out({ "cy" })) }, { "ann", "bo", "cy" })
 		play(s)
-		expect_equal(board(s), { "1 ann 3", "2 bo 2", "3 cy 1" })
+		expect_equal(board(s), { "1 ann 3", "1 bo 3", "3 cy 1" })
 	end)
 
 	it("never guesses places when the minigame ranks nobody", function()
-		local s = session({ game("t:a", out({ "di" })), game("t:b", out({ "bo", "cy" })) }, FOUR)
+		local s = session({ game("t:a", out({ "cy", "di" })) }, FOUR)
 		play(s)
-		expect_equal(board(s), { "1 ann 3" })
+		expect_equal(board(s), { "1 ann 3", "1 bo 3" })
 	end)
 
 	it("ignores ranked ids that were not eliminated, and repeats", function()
@@ -78,7 +77,13 @@ describe("Scoring", function()
 	it("gives nobody 1st place when nobody survives", function()
 		local s = session({ game("t:a", out({ "ann", "bo" }, { "bo", "ann" })) }, { "ann", "bo" })
 		play(s)
-		expect_equal(board(s), { "2 bo 2", "3 ann 1" })
+		expect_equal(board(s), { "1 bo 2", "2 ann 1" })
+	end)
+
+	it("adds points up over the mini-games of a match", function()
+		local s = session({ game("t:a", out({})), game("t:b", out({ "di" })) }, FOUR)
+		play(s)
+		expect_equal(board(s), { "1 ann 6", "1 bo 6", "1 cy 6", "4 di 3" })
 	end)
 
 	it("awards nothing when no round was played", function()
@@ -92,12 +97,13 @@ describe("Scoring", function()
 end)
 
 describe("Leaderboards", function()
-	it("adds up across matches, keeps only the last match board, and leaves bots off the global one", function()
+	it("adds up across matches, shows only the newest match, and leaves bots off the global board", function()
 		local s = session({ game("t:a", out({})) }, { "ann" }, 1)
 		play(s)
+		expect_equal(#s.leaderboard:match_board(), 2)
 		s.match:reset()
 		play(s)
-		expect_equal(#s.leaderboard:match_board(), 2)
+		expect_equal(board(s), { "1 ann 3", "1 " .. s.leaderboard:match_board()[2].id .. " 3" })
 		expect_equal(s.leaderboard:top(), { { id = "ann", points = 6, wins = 2, rank = 1 } })
 	end)
 
@@ -108,12 +114,15 @@ describe("Leaderboards", function()
 		expect_equal({ top[1].id, top[1].rank, top[2].id, top[2].rank }, { "ann", 1, "bo", 1 })
 	end)
 
-	it("awards nothing for a match that was reset", function()
-		local s = session({ F.everyone_survives() }, { "ann" })
+	it("keeps points of finished mini-games when the match is reset", function()
+		local s = session({ game("t:a", out({})), game("t:b", out({})) }, { "ann" })
 		assert(s.match:start())
-		s.match:tick(0.1)
+		for _ = 1, 200 do
+			s.match:tick(0.1)
+			if #s.leaderboard:top() > 0 then break end
+		end
 		s.match:reset()
-		expect_equal(s.leaderboard:top(), {})
+		expect_equal(s.leaderboard:top(), { { id = "ann", points = 3, wins = 1, rank = 1 } })
 	end)
 
 	it("keeps the global board across a server restart, readable with /unchie leaderboard", function()

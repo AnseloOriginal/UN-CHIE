@@ -8,18 +8,27 @@
 >
 > What should the leaderboard cover? "Global Leaderboards (Saved), Match Leaderbaords"
 
-## How it was read (needs the designer's confirmation)
+## Confirmed by the requester (2026-12-15)
 
-* 1st = 3, **2nd = 2**, 3rd = 1 (`Scoring.POINTS`). No value for 2nd was clearly given.
-* Points are awarded **once per match**, not after every round.
-* Everyone alive at the end is 1st. Tied winners use up places: with two winners the next player is 3rd.
-* 2nd and 3rd come from the minigame's `ranking`, latest round first. A round that eliminates one player
-  needs no ranking. If a round leaves players unranked, nobody eliminated earlier gets a place.
+* 2nd place scores 2 (`Scoring.POINTS = { 3, 2, 1 }`).
+* Points are awarded **after every mini-game**, not once per match.
+* Tied winners use up places: with two winners the next player is 3rd.
+* Bots taking places and staying off the global board: "Okay".
+* Farming risk, recorded in `docs/DESIGN_CONCERNS.md`: "Okay".
+
+## How it works
+
+* After a mini-game, everyone still alive is 1st (3 points each). A mini-game that eliminates nobody
+  gives everyone 3.
+* 2nd and 3rd go to the players eliminated in that mini-game, in the order of the `ranking` it returns.
+  A lone elimination needs no ranking. If several are eliminated and unranked, they get no place points.
 * If nobody survives, nobody gets 1st.
-* A match in which no round was played awards nothing. An aborted (reset) match awards nothing.
+* A skipped mini-game awards nothing. Points already awarded stand if the match is reset.
 * Bots can take places and show on the match board, but are not on the global board.
-* The match board is the last finished match and is not saved. The global board is saved with the world.
+* The match board covers the current match, or the latest one until the next starts. It is not saved.
+  The global board is saved with the world. A "win" in its data is a 1st place in a mini-game.
 
 ## Where to see them
 
-`/unchie leaderboard`, or right-click the League block. Standings are also announced when a match ends.
+`/unchie leaderboard`, or right-click the League block. Points are announced after each mini-game and
+the match standings when the match ends.

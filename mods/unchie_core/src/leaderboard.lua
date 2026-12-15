@@ -1,11 +1,11 @@
--- Match leaderboard (the last finished match) and global leaderboard (totals). Pure logic:
--- saving the global totals is the adapter's job, through export() / load().
+-- Match leaderboard (points in the current or most recent match) and global leaderboard (totals).
+-- Pure logic: saving the global totals is the adapter's job, through export() / load().
 
 local Leaderboard = {}
 Leaderboard.__index = Leaderboard
 
 function Leaderboard.new()
-	return setmetatable({ totals = {}, last = {} }, Leaderboard)
+	return setmetatable({ totals = {}, match = {} }, Leaderboard)
 end
 
 local function is_count(n)
@@ -31,13 +31,19 @@ function Leaderboard:export()
 	return out
 end
 
--- standings: from Scoring.standings, each with `kind`. Bots show on the match board only.
--- Returns true if the global totals changed.
-function Leaderboard:record(standings)
-	self.last = {}
+-- Starts a fresh match board. The previous one is kept until then.
+function Leaderboard:new_match()
+	self.match = {}
+end
+
+-- standings: from Scoring.round, each with `kind`. Bots show on the match board only. A "win" is
+-- 1st place in a mini-game. Returns true if the global totals changed.
+function Leaderboard:record_round(standings)
 	local changed = false
-	for i, s in ipairs(standings) do
-		self.last[i] = { id = s.id, kind = s.kind, place = s.place, points = s.points }
+	for _, s in ipairs(standings) do
+		local m = self.match[s.id] or { kind = s.kind, points = 0 }
+		m.points = m.points + s.points
+		self.match[s.id] = m
 		if s.kind == "human" then
 			local t = self.totals[s.id] or { points = 0, wins = 0 }
 			t.points = t.points + s.points
@@ -49,50 +55,52 @@ function Leaderboard:record(standings)
 	return changed
 end
 
-function Leaderboard:match_board()
-	local out = {}
-	for i, s in ipairs(self.last) do
-		out[i] = { id = s.id, kind = s.kind, place = s.place, points = s.points }
-	end
-	return out
-end
-
--- Global totals, most points first. Equal points share a rank (wins and name only order the list).
-function Leaderboard:top(limit)
-	local all = {}
-	for id, t in pairs(self.totals) do
-		all[#all + 1] = { id = id, points = t.points, wins = t.wins }
-	end
-	table.sort(all, function(a, b)
+-- Most points first. Equal points share a rank (wins and name only order the list).
+local function ranked(entries, limit)
+	table.sort(entries, function(a, b)
 		if a.points ~= b.points then return a.points > b.points end
-		if a.wins ~= b.wins then return a.wins > b.wins end
+		if (a.wins or 0) ~= (b.wins or 0) then return (a.wins or 0) > (b.wins or 0) end
 		return a.id < b.id
 	end)
 	local out = {}
-	for i = 1, math.min(limit or #all, #all) do
-		local e, prev = all[i], out[i - 1]
+	for i = 1, math.min(limit or #entries, #entries) do
+		local e, prev = entries[i], out[i - 1]
 		e.rank = (prev and prev.points == e.points) and prev.rank or i
 		out[i] = e
 	end
 	return out
 end
 
-local function board_line(rank, id, points)
-	return ("%d. %s - %d pt%s"):format(rank, id, points, points == 1 and "" or "s")
+function Leaderboard:match_board(limit)
+	local all = {}
+	for id, m in pairs(self.match) do
+		all[#all + 1] = { id = id, kind = m.kind, points = m.points }
+	end
+	return ranked(all, limit)
+end
+
+function Leaderboard:top(limit)
+	local all = {}
+	for id, t in pairs(self.totals) do
+		all[#all + 1] = { id = id, points = t.points, wins = t.wins }
+	end
+	return ranked(all, limit)
+end
+
+local function lines_for(entries)
+	local lines = {}
+	for _, e in ipairs(entries) do
+		lines[#lines + 1] = ("%d. %s - %d pt%s"):format(e.rank, e.id, e.points, e.points == 1 and "" or "s")
+	end
+	if #lines == 0 then lines[1] = "No points yet." end
+	return lines
 end
 
 function Leaderboard:text(limit)
-	local lines = { "Last match:" }
-	for _, s in ipairs(self.last) do
-		lines[#lines + 1] = board_line(s.place, s.id, s.points)
-	end
-	if #self.last == 0 then lines[#lines + 1] = "No points yet." end
+	local lines = { "This match:" }
+	for _, l in ipairs(lines_for(self:match_board(limit or 10))) do lines[#lines + 1] = l end
 	lines[#lines + 1] = "All time:"
-	local top = self:top(limit or 10)
-	for _, e in ipairs(top) do
-		lines[#lines + 1] = board_line(e.rank, e.id, e.points)
-	end
-	if #top == 0 then lines[#lines + 1] = "No points yet." end
+	for _, l in ipairs(lines_for(self:top(limit or 10))) do lines[#lines + 1] = l end
 	return table.concat(lines, "\n")
 end
 
