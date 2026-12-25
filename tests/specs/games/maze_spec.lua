@@ -77,7 +77,7 @@ describe("Cricket's Maze", function()
 		local game = new({ "a" })
 		local her = game:view().cricket
 		game:on_action("a", "move", { x = her.x, z = her.z })
-		run(game, 7.9)
+		run(game, 1.9)
 		expect_true(person(game, "a").alive)
 		run(game, 0.3)
 		expect_true(not person(game, "a").alive)
@@ -106,7 +106,7 @@ describe("Cricket's Maze", function()
 		local her = game:view().cricket
 		game:on_action("a", "move", { x = near.x, z = near.z, lx = near.d[1], lz = near.d[2] }) -- looks away
 		game:on_action("b", "move", { x = far.x, z = far.z, lx = her.x - far.x, lz = her.z - far.z })
-		run(game, 9.5)
+		run(game, 3.5)
 		expect_equal(game:get_result().eliminated[1], "b")
 	end)
 
@@ -114,7 +114,7 @@ describe("Cricket's Maze", function()
 		local game, near = two_sightlines(4, 4)
 		local her = game:view().cricket
 		game:on_action("a", "move", { x = near.x, z = near.z, lx = her.x - near.x, lz = her.z - near.z })
-		run(game, 8.3)
+		run(game, 2.3)
 		expect_equal(game:view().cricket.state, "enraged")
 	end)
 
@@ -131,7 +131,7 @@ describe("Cricket's Maze", function()
 			local her = game:view().cricket
 			game:on_action(id, "move", { x = her.x, z = her.z })
 		end
-		run(game, 8); feed("a"); run(game, 0.2); feed("a"); run(game, 0.2)
+		run(game, 2); feed("a"); run(game, 0.2); feed("a"); run(game, 0.2)
 		run(game, 4); feed("b"); run(game, 0.2)
 		expect_equal(game:get_result().ranking, { "b", "a" })
 	end)

@@ -4,7 +4,7 @@
 > Sections marked "implementer's choice" were not specified and need a yes or a change.
 
 - **Registry name:** `unchie_game_maze:maze`
-- **Designer (goes in `author`):** Uzebu Ansel (taken from commit history: confirm)
+- **Designer (goes in `author`):** Ansel
 - **Players:** 1–8 humans, plus bots
 - **Bots allowed:** yes, and they move
 
@@ -29,7 +29,7 @@ Seed scope: round. 8×8 pieces (dead end, straight, corner, tee, cross), 5×5 bl
 Every corridor is reachable and there are extra loops.
 
 ## Implementer's choices (please confirm)
-- Head start: she sleeps 8 s. The 3 minutes include it.
+- Head start: she sleeps 2 s (designer: 8 s was too long). The 3 minutes include it.
 - She pauses 3 s after eating.
 - Enraged: she remembers you for 3 s after losing sight. Anyone she touches on the way is still eaten.
 - "Looking" means her within about 18° of the middle of your view, in sight, within 16 blocks.

@@ -7,7 +7,7 @@ local Cricket = dofile(here .. "src/cricket.lua")(Space)
 local Bot = dofile(here .. "src/bot.lua")(Space)
 
 local SURVIVE_S = 180
-local HEAD_START_S = 8
+local HEAD_START_S = 2
 
 local function finite(n)
 	return type(n) == "number" and n == n and n > -math.huge and n < math.huge
@@ -122,7 +122,7 @@ return {
 	name = "unchie_game_maze:maze",
 	title = "Cricket's Maze",
 	description = "Survive three minutes in a dark maze. Do not look at her.",
-	author = "Uzebu Ansel",
+	author = "Ansel",
 	min_players = 1,
 	max_players = 16,
 	create = create,

@@ -91,7 +91,7 @@ end
 unchie.events:on("round_started", function(e)
 	if e.game ~= def.name then return end
 	round = { origin = origin(), participants = e.participants, huds = {}, caught = {}, chirp = {}, clock = 0 }
-	unchie.broadcast("Cricket wakes in a few seconds. Survive 3 minutes. Do not look at her.")
+	unchie.broadcast("Cricket is about to wake. Survive 3 minutes. Do not look at her.")
 	start_world()
 end)
 
