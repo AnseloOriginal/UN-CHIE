@@ -39,3 +39,18 @@ Problem: a lone human, or a match against only bots, still earns points for surv
 chooses the bots, games and rounds, and can repeat such matches.
 Why it matters: the all-time leaderboard may stop reflecting competition.
 Options: require a minimum number of humans; score only some setups; leave as is.
+
+## [open] Cricket's Maze: choices the implementer made                (2026-12-25, LLM)
+Where: `docs/minigames/maze.md`, "Implementer's choices"
+Problem: head start, feeding pause, stare rules, speeds, bot behaviour, spectating and player cap were not specified.
+Why it matters: they change difficulty and fairness.
+
+## [open] Cricket's Maze: the 8-human limit is not enforced            (2026-12-25, LLM)
+Where: `mods/unchie_game_maze/logic.lua`
+Problem: a minigame's `max_players` counts humans and bots together. It is 16, so more than 8 humans could play.
+
+## [open] Cricket's Maze: pieces are not in the chunk library          (2026-12-25, LLM)
+Where: `mods/unchie_game_maze/src/maze.lua`
+Problem: the maze picks pieces itself (to guarantee it is connected) instead of using `unchie.register_chunk`,
+so other games do not get maze pieces in their default pool.
+Options: keep as is; or add per-game chunk pools to the framework.

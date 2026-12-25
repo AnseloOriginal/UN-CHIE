@@ -30,6 +30,9 @@ local function logic_files()
 	for _, dir in ipairs(H.list_dir(H.root .. "mods")) do
 		if dir:match("^unchie_game_") and H.file_exists(H.root .. "mods/" .. dir .. "/logic.lua") then
 			files[#files + 1] = "mods/" .. dir .. "/logic.lua"
+			for _, f in ipairs(H.list_dir(H.root .. "mods/" .. dir .. "/src")) do
+				if f:match("%.lua$") then files[#files + 1] = "mods/" .. dir .. "/src/" .. f end
+			end
 		end
 	end
 	return files

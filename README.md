@@ -22,6 +22,10 @@ Squid Game, Tomodachi Game and The Hunger Games.
 4. Optional: set `unchie_seed` (settings menu or `minetest.conf`) to derive every match's map seed from one server seed;
    or type a **Map seed** in the setup form for one match. Blank = a random seed per match, shown when the match starts.
 
+## Minigames
+- **Cricket's Maze** ([spec](docs/minigames/maze.md)): survive three minutes in the dark. `/unchie setup`, pick it,
+  add bots if you like, start. Turn sound on. Media credits: [mods/unchie_game_maze/LICENSE.md](mods/unchie_game_maze/LICENSE.md).
+
 ## Tests
 ```
 lua tests/run.lua

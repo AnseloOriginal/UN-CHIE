@@ -133,3 +133,32 @@ describe("Luanti glue (against a fake engine)", function()
 		expect_true(started)
 	end)
 end)
+
+describe("Cricket's Maze glue (against a fake engine)", function()
+	it("builds the maze, spawns her and the bots, darkens the sky, and cleans up on reset", function()
+		local mods = {}
+		for i, m in ipairs(MODS) do mods[i] = m end
+		mods[#mods + 1] = "unchie_game_maze"
+		local R = E.boot(mods)
+		local ok, err = pcall(function()
+			local p = R.join("admin")
+			R.unchie.match:configure({ countdown_s = 0, mode = "playlist",
+				playlist = { "unchie_game_maze:maze" }, bot_count = 2 })
+			expect_true(R.unchie.match:start())
+			for _ = 1, 120 do R.step(0.1) end
+			local her
+			for _, obj in ipairs(R.entities) do
+				if obj.name == "unchie_game_maze:cricket" then her = obj end
+			end
+			expect_true(her and not her.removed, "she is in the world")
+			expect_true(R.unchie.bots.get("bot:1") or R.unchie.match:status().state ~= "playing")
+			expect_equal(p.day_night, 0)
+			R.unchie.match:reset()
+			expect_true(her.removed)
+			expect_equal(p.day_night, nil)
+			expect_equal(p.attached, nil)
+		end)
+		R.restore()
+		if not ok then error(err, 0) end
+	end)
+end)
