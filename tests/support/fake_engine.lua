@@ -74,6 +74,8 @@ function E.boot(mods, settings, stored)
 			get_data = function() return {} end, set_data = function() end, write_to_map = function() R.vm_written = true end,
 		}
 	end
+	R.sounds = {}
+	function fake.sound_play(name) R.sounds[#R.sounds + 1] = name end
 	function fake.get_dir_list(path)
 		local out = {}
 		for _, f in ipairs(H.list_dir(path)) do out[#out + 1] = f end
@@ -93,6 +95,7 @@ function E.boot(mods, settings, stored)
 		function obj:get_velocity() return copy(self.vel) end
 		function obj:set_velocity(v) self.vel = copy(v); self.velocity_calls = self.velocity_calls + 1 end
 		function obj:set_yaw() end
+		function obj:set_animation() end
 		function obj:set_acceleration() end
 		function obj:set_armor_groups() end
 		function obj:set_nametag_attributes() end
@@ -125,6 +128,13 @@ function E.boot(mods, settings, stored)
 		function p:set_animation() end
 		function p:get_player_control() return {} end
 		function p:set_bone_override(bone, o) self.bones = self.bones or {}; self.bones[bone] = o end
+		function p:get_look_dir() return { x = 0, y = 0, z = 1 } end
+		function p:override_day_night_ratio(v) self.day_night = v end
+		function p:set_sky() end
+		function p:hud_set_flags() end
+		function p:hud_remove() end
+		function p:set_attach(parent) self.attached = parent end
+		function p:set_detach() self.attached = nil end
 		return p
 	end
 
